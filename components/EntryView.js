@@ -25,13 +25,15 @@ function blankScores() {
   return s;
 }
 
-export default function EntryView({ nurses, entriesByNurse, year, uid, initialNurseId, initialMonth }) {
+export default function EntryView({ nurses, entriesByNurse, year, uid, managerNames, initialNurseId, initialMonth }) {
   const [showKey, setShowKey] = useState(false);
   const [nurseId, setNurseId] = useState(initialNurseId || (nurses[0] && nurses[0].id) || '');
   const [month, setMonth] = useState(() => (initialMonth != null ? String(initialMonth) : String(new Date().getMonth() + 1)));
   const [scores, setScores] = useState(blankScores());
   const [onLeave, setOnLeave] = useState(false);
   const [onPip, setOnPip] = useState(false);
+  const [note, setNote] = useState('');
+  const [lastEdited, setLastEdited] = useState(null);
   const [existed, setExisted] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -56,11 +58,15 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
       setExisted(true);
       setOnLeave(!!rec.onLeave);
       setOnPip(!!rec.onPip);
+      setNote(rec.note || '');
+      setLastEdited(rec.updatedBy ? { by: rec.updatedBy, at: rec.updatedAt } : null);
     } else {
       setScores(blankScores());
       setExisted(false);
       setOnLeave(false);
       setOnPip(false);
+      setNote('');
+      setLastEdited(null);
     }
     setSavedMsg('');
     setErrMsg('');
@@ -105,7 +111,7 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
     }
     setSaving(true);
     try {
-      const total = await saveEntry({ nurseId, year, month, scores: rec, uid, onLeave, onPip });
+      const total = await saveEntry({ nurseId, year, month, scores: rec, uid, onLeave, onPip, note });
       const nurse = nurses.find((n) => n.id === nurseId);
       setExisted(true);
       setErrMsg('');
@@ -125,6 +131,7 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
     setScores(blankScores());
     setOnLeave(false);
     setOnPip(false);
+    setNote('');
     setSavedMsg('');
     setErrMsg('');
   };
@@ -140,6 +147,8 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
       setScores(blankScores());
       setOnLeave(false);
       setOnPip(false);
+      setNote('');
+      setLastEdited(null);
       setExisted(false);
       setErrMsg('');
       setSavedMsg(`Deleted the scorecard for ${MONTH_NAMES[Number(month) - 1]} ${year}.`);
@@ -288,6 +297,12 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
         <>
           <div style={{ marginTop: '16px', fontSize: '12px', color: '#e0b96b', background: '#3a4f45', padding: '9px 12px', borderRadius: '8px' }}>
             Editing an existing entry for this month.
+            {lastEdited && (
+              <div style={{ marginTop: '4px', color: '#9fb2b0', fontWeight: 400 }}>
+                Last edited by {(managerNames && managerNames[lastEdited.by]) || 'a manager'}
+                {lastEdited.at?.toDate ? ` on ${lastEdited.at.toDate().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
+              </div>
+            )}
           </div>
           <button
             onClick={onDelete}
@@ -396,6 +411,17 @@ export default function EntryView({ nurses, entriesByNurse, year, uid, initialNu
                   </select>
                 </div>
               ))}
+            </div>
+
+            <div style={{ marginTop: '20px' }}>
+              <label style={fieldLabel}>Notes (optional)</label>
+              <textarea
+                value={note}
+                onChange={(e) => { setNote(e.target.value); setSavedMsg(''); setErrMsg(''); }}
+                placeholder="e.g. context for a deduction, a PIP note, anything worth remembering about this month"
+                rows={3}
+                style={{ width: '100%', padding: '12px 13px', border: '1.5px solid #ded7c8', borderRadius: '10px', background: '#fff', fontSize: '13.5px', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }}
+              />
             </div>
 
             <div style={{ marginTop: '24px', display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>

@@ -27,10 +27,12 @@ export default function NurseDashboardView({ nurse, nurses, entries, year, manag
       mo,
       label: nm.slice(0, 3),
       cells,
+      totalRaw: total,
       total: fmt(total),
       totalStyle: pillStyle(total),
       rowStyle: rec ? {} : { opacity: 0.5 },
       hasData: !!rec,
+      note: rec?.note || '',
     };
   });
 
@@ -107,6 +109,15 @@ export default function NurseDashboardView({ nurse, nurses, entries, year, manag
         ))}
       </div>
 
+      <div style={{ background: '#fff', border: '1px solid #E7E2D8', borderRadius: '14px', overflow: 'hidden', marginBottom: '22px' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #EBE6DB', fontFamily: "'Space Grotesk'", fontWeight: 600, fontSize: '15px' }}>
+          Monthly Trend · {year}
+        </div>
+        <div style={{ padding: '14px 20px 6px' }}>
+          <TrendChart monthRows={monthRows} />
+        </div>
+      </div>
+
       <div style={{ background: '#fff', border: '1px solid #E7E2D8', borderRadius: '14px', overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #EBE6DB', fontFamily: "'Space Grotesk'", fontWeight: 600, fontSize: '15px' }}>
           Monthly Breakdown · {year}
@@ -134,7 +145,12 @@ export default function NurseDashboardView({ nurse, nurses, entries, year, manag
                   title={row.hasData ? 'Edit this month’s scores' : 'Add scores for this month'}
                   style={{ borderBottom: '1px solid #F2EEE4', cursor: 'pointer', ...row.rowStyle }}
                 >
-                  <td style={{ padding: '11px 20px', fontWeight: 600, color: '#4b5654' }}>{row.label}</td>
+                  <td style={{ padding: '11px 20px', fontWeight: 600, color: '#4b5654' }}>
+                    {row.label}
+                    {row.note && (
+                      <span title={row.note} style={{ marginLeft: '6px', display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: '#E0B96B', verticalAlign: 'middle' }} />
+                    )}
+                  </td>
                   {row.cells.map((cell, i) => (
                     <td key={i} style={{ padding: '11px 8px', textAlign: 'center', fontFamily: "'Space Grotesk'", color: cell.color }}>{cell.txt}</td>
                   ))}
@@ -146,6 +162,38 @@ export default function NurseDashboardView({ nurse, nurses, entries, year, manag
         </div>
       </div>
     </div>
+  );
+}
+
+function TrendChart({ monthRows }) {
+  const points = monthRows.filter((r) => r.totalRaw != null);
+  if (points.length < 2) {
+    return (
+      <div style={{ padding: '26px 0 16px', textAlign: 'center', color: '#98a09d', fontSize: '13px' }}>
+        Not enough scored months yet to show a trend.
+      </div>
+    );
+  }
+  const W = 760, H = 150, padL = 20, padR = 20, padT = 16, padB = 24;
+  const yMax = 5;
+  const yMin = Math.min(0, ...points.map((p) => p.totalRaw));
+  const xFor = (mo) => padL + ((mo - 1) / 11) * (W - padL - padR);
+  const yFor = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
+  const thresholdY = yFor(3.5);
+  const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(p.mo).toFixed(1)} ${yFor(p.totalRaw).toFixed(1)}`).join(' ');
+
+  return (
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', overflow: 'visible' }}>
+      <line x1={padL} y1={thresholdY} x2={W - padR} y2={thresholdY} stroke="#E0B96B" strokeDasharray="4 4" strokeWidth="1" />
+      <text x={W - padR} y={thresholdY - 6} textAnchor="end" fontSize="10" fill="#b38a3a">3.5 bonus threshold</text>
+      <path d={path} fill="none" stroke="#0E5B57" strokeWidth="2.2" />
+      {points.map((p) => (
+        <circle key={p.mo} cx={xFor(p.mo)} cy={yFor(p.totalRaw)} r="4" fill={colorFor(p.totalRaw)} />
+      ))}
+      {monthRows.map((r) => (
+        <text key={r.mo} x={xFor(r.mo)} y={H - 6} textAnchor="middle" fontSize="10" fill="#98a09d">{r.label}</text>
+      ))}
+    </svg>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import {
   fmt, pillStyle, initials, avatarColors, annualAvg, latestMonth, quarterAvg, isBonusEligible, round1,
+  MONTH_NAMES, entryId,
 } from '@/lib/scoring';
 import { addNurse, deactivateNurse, updateNurseManager, setNurseEndDate, reactivateNurse } from '@/lib/data';
 
@@ -18,7 +19,7 @@ const inputBase = {
 
 export default function RosterView({
   nurses, formerNurses, managers, entriesByNurse, year, managerName, scopeLabel,
-  search, onSearchChange, onOpenNurse, onGoEntry, currentManagerId, managerFilterId,
+  search, onSearchChange, onOpenNurse, onGoEntry, onEditMonth, currentManagerId, managerFilterId,
 }) {
   const [showAdd, setShowAdd] = useState(false);
   const [showFormer, setShowFormer] = useState(false);
@@ -40,6 +41,16 @@ export default function RosterView({
       .filter((n) => !s || n.name.toLowerCase().includes(s))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   }, [nurses, search]);
+
+  const now = new Date();
+  const todayMonth = now.getMonth() + 1;
+  const isCurrentYear = Number(year) === now.getFullYear();
+  const missingThisMonth = useMemo(() => {
+    if (!isCurrentYear) return [];
+    return [...nurses]
+      .filter((n) => !(entriesByNurse[n.id] || {})[entryId(year, todayMonth)])
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  }, [nurses, entriesByNurse, year, isCurrentYear, todayMonth]);
 
   const rows = useMemo(() => {
     return filtered.map((n) => {
@@ -165,6 +176,23 @@ export default function RosterView({
           </button>
         </div>
       </div>
+
+      {!showFormer && missingThisMonth.length > 0 && (
+        <div style={{ background: '#F5E9D2', border: '1px solid #e8d2a0', borderRadius: '10px', padding: '13px 18px', marginBottom: '16px', fontSize: '13.5px', color: '#6b4e14' }}>
+          <strong>{missingThisMonth.length}</strong> nurse{missingThisMonth.length === 1 ? '' : 's'} missing a scorecard for {MONTH_NAMES[todayMonth - 1]}:{' '}
+          {missingThisMonth.map((n, i) => (
+            <span key={n.id}>
+              {i > 0 && ', '}
+              <button
+                onClick={() => onEditMonth(n.id, todayMonth)}
+                style={{ background: 'none', border: 'none', padding: 0, color: '#8A5A12', fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+              >
+                {n.name}
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {showAdd && (
         <div style={{ background: '#fff', border: '1px solid #E7E2D8', borderRadius: '14px', padding: '20px 22px', marginBottom: '16px' }}>

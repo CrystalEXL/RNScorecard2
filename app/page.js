@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useAuth, signOutUser } from '@/lib/useAuth';
-import { useManagers, useNurses, useFormerNurses, useEntriesByYear } from '@/lib/data';
+import { useManagers, useManagerNames, useNurses, useFormerNurses, useEntriesByYear } from '@/lib/data';
 import { DEFAULT_YEAR } from '@/lib/scoring';
 import SignInScreen from '@/components/SignInScreen';
 import Header from '@/components/Header';
@@ -43,6 +43,7 @@ export default function Page() {
 
 function App({ uid }) {
   const managers = useManagers();
+  const managerNames = useManagerNames();
   const { nurses, loaded: nursesLoaded, error: nursesError } = useNurses();
   const { nurses: formerNurses } = useFormerNurses();
   const [year, setYear] = useState(DEFAULT_YEAR);
@@ -103,6 +104,7 @@ function App({ uid }) {
             onSearchChange={setSearch}
             onOpenNurse={openNurse}
             onGoEntry={goEntry}
+            onEditMonth={editMonth}
             currentManagerId={uid}
             managerFilterId={managerId}
           />
@@ -114,6 +116,7 @@ function App({ uid }) {
             entriesByNurse={entriesByNurse}
             year={year}
             uid={uid}
+            managerNames={managerNames}
             initialNurseId={selectedNurseId}
             initialMonth={entryMonth}
           />
